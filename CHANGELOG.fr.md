@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=19da7cf7604e9aaa95b909a50e5b3b89eeb0d684f5adcf8f80aa3b7a64ec5f6f -->
+<!-- phil-dev source-sha256=520d3e48366f82808214f6fc08315c755f3d5978f9f7d7a617ec3e45a2ad8568 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,19 @@
 Tous les changements notables de `tilttek/progression` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.3.0-alpha - 2026-12-15
+
+### Ajouté
+
+- Remises à zéro (GP22) : `Progression::reset()` ramène un sujet à zéro sur une piste, l'historique et les jalons
+  gardés, par des gains de la règle `#reset` (`Gain::RESET_RULE`, `Gain::isReset()`) qui reprennent l'expérience de
+  chaque saison ; une clé remet à zéro une fois.
+
+### Modifié
+
+- `ExperienceStore::forget()` garde les gains d'une remise à zéro, qu'aucune activité ne rapporte : un magasin de
+  l'application fait de même.
 
 ## 0.2.1-alpha - 2026-12-11
 
