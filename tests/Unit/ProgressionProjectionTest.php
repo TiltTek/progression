@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tilttek\Progression\Tests\Unit;
 
+use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
 use Phil\Resource\ResourceReference;
@@ -57,6 +58,7 @@ final class ProgressionProjectionTest extends TestCase
         self::assertSame(300, $kit->experience->lifetime('player', $this->ref('member:1')));
         self::assertSame([
             'milestone player first member:1 ',
+            'started daily member:1 20759 2026-11-02 10:00',
             'up player member:1  1→2 k2',
             'up player member:1  2→4 k4',
             'milestone player veteran member:1 ',
@@ -130,7 +132,7 @@ final class ProgressionProjectionTest extends TestCase
         $kit->projection->apply($entry);
 
         self::assertSame(150, $kit->experience->lifetime('player', $this->ref('member:1')));
-        self::assertSame(['up player member:1  1→2 k1', 'milestone player first member:1 '], $kit->recorder->told);
+        self::assertSame(['up player member:1  1→2 k1', 'milestone player first member:1 ', 'started daily member:1 20759 2026-11-02 10:00'], $kit->recorder->told);
     }
 
     public function testANoticeTheObserverFailedToTakeIsGivenWhenTheEntryIsHandedAgain(): void
@@ -151,7 +153,7 @@ final class ProgressionProjectionTest extends TestCase
         $kit->projection->apply($entry);
 
         self::assertSame(150, $kit->experience->lifetime('player', $this->ref('member:1')));
-        self::assertSame(['up player member:1  1→2 k1', 'milestone player first member:1 '], $kit->recorder->told);
+        self::assertSame(['up player member:1  1→2 k1', 'milestone player first member:1 ', 'started daily member:1 20759 2026-11-02 10:00'], $kit->recorder->told);
         self::assertSame([], $kit->experience->undelivered($this->ref('member:1')));
         self::assertSame([], $kit->milestones->undelivered($this->ref('member:1')));
         self::assertSame(0, $kit->projection->deliver($this->ref('member:1')));
@@ -203,7 +205,7 @@ final class ProgressionProjectionTest extends TestCase
         $kit->projection->apply($entry);
 
         self::assertSame(['first'], array_map(static fn (ReachedMilestone $reached): string => $reached->milestone, $kit->milestones->of($this->ref('member:1'))));
-        self::assertSame(['up player member:1  1→2 k1', 'milestone player first member:1 '], $kit->recorder->told);
+        self::assertSame(['up player member:1  1→2 k1', 'milestone player first member:1 ', 'started daily member:1 20759 2026-11-02 10:00'], $kit->recorder->told);
     }
 
     public function testACancellationTakesBack(): void
@@ -322,6 +324,27 @@ final class ProgressionProjectionTest extends TestCase
         $projection->apply(new Entry(1, EntryKind::Recorded, Activity::of('k1', 'member:1', 'game.played', new DateTimeImmutable('2026-11-02 23:30 UTC')), new DateTimeImmutable('2026-11-02 23:30 UTC')));
 
         self::assertSame('Asia/Tokyo', $kit->streakStore->state('daily', $this->ref('member:1'))?->timezone);
+    }
+
+    public function testAnActivitySetBackToAPeriodOverGainsNothingFromItsCap(): void
+    {
+        $kit = self::kit();
+        $projection = new ProgressionProjection(self::tracks(), new StreakKeeper(self::streaks(), $kit->streakStore), $kit->experience, $kit->milestones, $kit->clock);
+        $written = static fn (int $position, string $member, string $on, string $at): Entry => new Entry($position, EntryKind::Recorded, Activity::of('k'.$position, $member, 'game.played', new DateTimeImmutable($on.' UTC')), new DateTimeImmutable($at.' UTC'));
+
+        // In Toronto, 2026-11-02 ends at 2026-11-03 05:00 UTC; a gesture written five minutes later is too late.
+        $projection->apply($written(1, 'member:1', '2026-11-02 12:00', '2026-11-03 05:04:59'));
+        $projection->apply($written(2, 'member:2', '2026-11-02 12:00', '2026-11-03 05:05:00'));
+        $projection->apply($written(3, 'member:1', '2026-10-30 12:00', '2026-11-03 12:00'));
+
+        self::assertSame([50, 0], [$kit->experience->lifetime('player', $this->ref('member:1')), $kit->experience->lifetime('player', $this->ref('member:2'))]);
+        self::assertSame([20, 10], [$kit->experience->lifetime('season', $this->ref('member:1')), $kit->experience->lifetime('season', $this->ref('member:2'))]);
+
+        $patient = new ProgressionProjection(self::tracks(), new StreakKeeper(self::streaks(), $kit->streakStore), $kit->experience, $kit->milestones, $kit->clock, lateness: new DateInterval('P1D'));
+        $patient->apply($written(4, 'member:3', '2026-11-02 12:00', '2026-11-04 04:59:59'));
+        $patient->apply($written(5, 'member:4', '2026-11-02 12:00', '2026-11-04 05:00'));
+
+        self::assertSame([50, 0], [$kit->experience->lifetime('player', $this->ref('member:3')), $kit->experience->lifetime('player', $this->ref('member:4'))]);
     }
 
     public function testACapLeavingOneExperienceGivesIt(): void
