@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=264acc3473a9aed3758d479ce0a9bac0a346174196daa088d384c2c337b48e32 -->
+<!-- phil-dev source-sha256=02ee51e2e46fb88998f6c2ec14eee4748fe5112255b1d3cef7220a891e8bb0e5 -->
 # tilttek/progression
 
 **De l'expérience qui s'accumule en niveaux, des saisons qui font recommencer une piste, et des séries comptées dans la
@@ -26,7 +26,8 @@ l'intègre à Symfony et garde la progression dans Doctrine DBAL. Une applicatio
 seule et écrit ses propres magasins, ou utilise ceux en mémoire.
 
 C'est une bibliothèque PHP simple dont les dépendances sont `tilttek/activity`, le journal que lisent ses règles et ses
-séries, `phil/resource`, la référence opaque d'un membre ou d'un objet, et `psr/clock`. Les membres sont des références
+séries, `phil/resource`, la référence opaque d'un membre ou d'un objet, et `psr/clock` ; `symfony/lock`, suggéré, tient
+la limite des séries partagées entre les processus d'une application. Les membres sont des références
 que donne l'application, `member:44` : la bibliothèque ne lit jamais un nom, un courriel ou un compte.
 
 La conception est petite : un `Track` contient une `Curve`, ses `ExperienceRule`, son `SeasonSchedule` et ses
@@ -45,13 +46,14 @@ jours, excuse les pannes, garde les séries partagées et les rappels, balaie le
 | `Season`, `CalendarSeasons`, `NamedSeasons` : saisons par mois, trimestre ou année, ou nommées | Implémenté et testé |
 | `StreakRule`, `StreakRules`, `StreakUnit`, `Grace`, `StreakCalculator`, `StreakKeeper` : séries de jours ou de semaines, grâce, unités gelées, le balayage | Implémenté et testé |
 | `Schedule`, rattrapage, pauses, `Excuse` : les jours que demande une série, le geste de la veille, la pause d'un membre, les jours excusés par le site | Implémenté et testé |
-| `SharedStreak`, `SharedStreakStatus` : séries que deux membres tiennent ensemble, sans jamais montrer qui a manqué un jour | Implémenté et testé |
-| `Reminder`, `StreakStarted`, `StreakInDanger` : le rappel offert quand une première série commence, donné à l'heure du membre | Implémenté et testé |
+| `SharedStreak`, `SharedStreakStatus`, `SharedStreakBroken` : séries que deux membres tiennent ensemble, sans jamais montrer qui a manqué un jour, leur rupture annoncée une fois ; la limite tenue sous un verrou | Implémenté et testé |
+| `Reminder`, `StreakStarted`, `StreakInDanger` : le rappel offert quand une série commence, la première ou une reprise, donné à l'heure du membre | Implémenté et testé |
 | `TimezoneResolver`, `FixedTimezone`, `ContextTimezone` : le fuseau horaire du membre | Implémenté et testé |
 | `DayStartResolver`, `FixedDayStart`, `ContextDayStart` : l'heure où commence la journée du membre | Implémenté et testé |
 | `ProgressionProjection` : l'activité transformée en expérience et en séries, changements de niveau, jalons, annulations et reconstructions | Implémenté et testé |
 | `Progression` : positions, saisons passées, jalons, séries, gels, pauses, excuses, séries partagées, rappels, balayage, effacement | Implémenté et testé |
 | Trois magasins et leurs implémentations en mémoire, avec les contrats que tout magasin respecte | Implémenté et testé |
+| `Catalog`, `Build`, `Drafts`, `DraftsCodec` : brouillons sur la même expérience, personnages d'essai, appliqués par le meneur | Implémenté et testé |
 | Exceptions sous une seule interface `ProgressionException` | Implémenté et testé |
 
 ## Documentation
@@ -64,6 +66,7 @@ jours, excuse les pannes, garde les séries partagées et les rappels, balaie le
 | [Jalons](doc/fr/milestones.md) | Des étapes d'expérience ou de niveau qui méritent une récompense, annoncées une fois. |
 | [Séries](doc/fr/streaks.md) | Jours ou semaines consécutifs, le fuseau horaire du membre, le rattrapage, les calendriers, la grâce, les jours gelés, en pause et excusés, les séries partagées, les rappels et le balayage. |
 | [La projection](doc/fr/projection.md) | Comment le journal est lu, ce qui est annoncé, les annulations et les reconstructions. |
+| [Brouillons et personnages d'essai](doc/fr/drafts.md) | Ce que l'expérience achète, les brouillons sur la même expérience, les personnages d'essai, et la construction que le meneur applique. |
 | [Effacement](doc/fr/erasure.md) | Ce qu'effacer un membre retire. |
 | [Écrire un magasin](doc/fr/writing-a-store.md) | Les trois contrats de magasin que le stockage d'une application implémente. |
 | [Points d'extension](doc/fr/extension-points.md) | Ce qu'une application donne à la bibliothèque : magasins, saisons, fuseaux horaires, l'observateur, l'horloge. |

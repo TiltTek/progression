@@ -23,7 +23,8 @@ the progression in Doctrine DBAL; an application without Symfony takes the libra
 uses those in memory.
 
 It is a plain PHP library whose dependencies are `tilttek/activity`, the journal its rules and streaks read,
-`phil/resource`, the opaque reference of a member or an object, and `psr/clock`. Members are references the
+`phil/resource`, the opaque reference of a member or an object, and `psr/clock`; `symfony/lock`, suggested, holds the
+limit of shared streaks across an application's processes. Members are references the
 application gives, `member:44`: the library never reads a name, an e-mail or an account.
 
 The design is small: a `Track` holds a `Curve`, its `ExperienceRule`s, its `SeasonSchedule` and its `Milestone`s;
@@ -42,13 +43,14 @@ the runs.
 | `Season`, `CalendarSeasons`, `NamedSeasons`: seasons by month, quarter or year, or named | Implemented and tested |
 | `StreakRule`, `StreakRules`, `StreakUnit`, `Grace`, `StreakCalculator`, `StreakKeeper`: streaks of days or weeks, grace, frozen units, the sweep | Implemented and tested |
 | `Schedule`, catch-up, pauses, `Excuse`: the days a streak asks for, yesterday's gesture, a member's pause, the site's excused days | Implemented and tested |
-| `SharedStreak`, `SharedStreakStatus`: streaks two members keep together, never showing who missed a day | Implemented and tested |
-| `Reminder`, `StreakStarted`, `StreakInDanger`: the reminder offered when a first run begins, told at the member's time | Implemented and tested |
+| `SharedStreak`, `SharedStreakStatus`, `SharedStreakBroken`: streaks two members keep together, never showing who missed a day, their break told once; the limit held under a lock | Implemented and tested |
+| `Reminder`, `StreakStarted`, `StreakInDanger`: the reminder offered when a run begins, first or resumed, told at the member's time | Implemented and tested |
 | `TimezoneResolver`, `FixedTimezone`, `ContextTimezone`: the member's timezone | Implemented and tested |
 | `DayStartResolver`, `FixedDayStart`, `ContextDayStart`: the time the member's day starts at | Implemented and tested |
 | `ProgressionProjection`: the activity turned into experience and streaks, level changes, milestones, cancellations and rebuilds | Implemented and tested |
 | `Progression`: standings, seasons past, milestones, streaks, freezes, pauses, excuses, shared streaks, reminders, sweep, erasure | Implemented and tested |
 | Three stores and their in-memory implementations, with the contracts any store passes | Implemented and tested |
+| `Catalog`, `Build`, `Drafts`, `DraftsCodec`: drafts over the same experience, trial characters, applied by the game master | Implemented and tested |
 | Exceptions under one `ProgressionException` interface | Implemented and tested |
 
 ## Documentation
@@ -61,6 +63,7 @@ the runs.
 | [Milestones](doc/milestones.md) | Steps of experience or level worth a reward, told once. |
 | [Streaks](doc/streaks.md) | Days or weeks in a row, the member's timezone, catch-up, schedules, grace, frozen, paused and excused days, shared streaks, reminders and the sweep. |
 | [The projection](doc/projection.md) | How the journal is read, what is told, cancellations and rebuilds. |
+| [Drafts and trial characters](doc/drafts.md) | What the experience buys, drafts over the same experience, trial characters, and the build the game master applies. |
 | [Erasure](doc/erasure.md) | What erasing a member removes. |
 | [Writing a store](doc/writing-a-store.md) | The three store contracts an application's storage implements. |
 | [Extension points](doc/extension-points.md) | What an application gives the library: stores, seasons, timezones, the observer, the clock. |

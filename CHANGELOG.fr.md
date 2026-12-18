@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=84cddef355b799c21f95705e5262db2b99c9dca4a7c39fa4a043548de3f2d37a -->
+<!-- phil-dev source-sha256=841dc9c2e243af40f3eea1154a2007b0870a1c27327f83536121f5f34d23ed62 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,40 @@
 Tous les changements notables de `tilttek/progression` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.5.0-alpha - 2026-12-18
+
+### Ajouté
+
+- Brouillons et personnages d'essai (cat. 13, GN) : `Build\Purchase` et `Build\Catalog` disent ce que l'expérience
+  d'une piste achète dans un jeu — jusqu'à 500 achats à un coût par rang, 1 à 100 rangs, n'exigeant que des achats
+  déclarés avant eux, remboursés ou non — ; `Build\Build` tient les rangs d'un personnage ; `Build\Drafts` garde jusqu'à
+  10 brouillons sur la même expérience, chaque enregistrement d'un nom à sa version suivante, en vérifie un par
+  `problems()` (`Build\Problem`, `Build\Flaw` : inconnu, trop de rangs, exigence manquante, remboursement, budget
+  dépassé) et laisse le meneur l'appliquer par `apply()`, consigné dans une `Build\Application` ; un brouillon
+  enregistré avec un `trialBudget` est un personnage d'essai, à partir de rien, jamais appliqué. `Build\DraftsCodec`
+  les garde dans une colonne JSON. `Exception\DraftRefused` porte les problèmes d'un brouillon refusé.
+- Une `Excuse` peut nommer les membres qu'elle excuse (120-46) : son dernier argument, chaque membre une fois, mille au
+  plus ; tous les membres quand elle n'en nomme aucun. `Excuse::covers()`, `names()` et `without()` ;
+  `Progression::excusesOf()` énumère celles qui nomment un membre, pour une exportation, et l'effacement d'un membre le
+  retire de chacune, en supprimant l'excuse qui ne nommait que lui.
+- `ProgressionObserver::sharedStreakBroken()` reçoit un `Streak\SharedStreakBroken` (120-47) une fois brisée la série
+  d'une série partagée, trouvée par le geste de l'un ou l'autre membre ou par le balayage, qui la compte désormais parmi
+  les séries brisées ; comme le statut, il ne dit jamais quel membre a manqué le jour. `SharedStreak` garde la série où
+  elle a été vue la dernière fois (`$current`, `$lastActive`, `isAlive()`, `seenAt()`).
+- La limite des séries partagées tient sous un verrou (120-48, sécurité) : `Progression::invite()` vérifie les deux
+  membres et écrit l'invitation sous un `Contract\SharedStreakLock` des deux, nouveau dernier argument de
+  `Progression`. `Lock\InMemorySharedStreakLock`, par défaut, tient dans un seul processus ;
+  `Lock\SymfonySharedStreakLock` tient entre les processus sur une fabrique de `symfony/lock`, désormais suggéré, ses
+  verrous pris dans l'ordre de leurs noms.
+
+### Modifié
+
+- `ProgressionObserver::streakStarted()` est aussi averti quand une série commence après une série brisée (120-44), et
+  `StreakStarted::$resumed` la distingue de la première ; le membre qui a un rappel n'est toujours averti de rien. La
+  pause reste désactivée par défaut (`pause_per_year` 0, 120-45).
+- `ProgressionObserver` gagne `sharedStreakBroken()`, et `Store\StreakStore` gagne `seeShared()` et `aliveShared()` et
+  retire un membre des excuses dans `eraseMember()` : un observateur ou un magasin propre à l'application les ajoute.
 
 ## 0.4.0-alpha - 2026-12-16
 
